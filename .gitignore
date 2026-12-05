@@ -1,0 +1,10 @@
+node_modules/
+chrome-bin/
+*.png
+!icons/*.png
+*.jpg
+*.jpeg
+*.zip
+*.log
+.DS_Store
+Thumbs.db

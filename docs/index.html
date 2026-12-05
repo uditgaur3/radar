@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Radar — Free Chrome Extension for LinkedIn Intelligence &amp; Outreach</title>
+  <meta name="description" content="Download and install Radar for free. Track LinkedIn feed posts, auto-scan company career pages, discover verified emails, and send AI-crafted outreach.">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #09090b;
+      --surface: #111217;
+      --surface-2: #181a22;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text: #f4f4f5;
+      --text-secondary: #d4d4d8;
+      --muted: #a1a1aa;
+      --accent: #6366f1;
+      --accent-hover: #4f46e5;
+      --accent-soft: rgba(99, 102, 241, 0.14);
+      --emerald: #10b981;
+      --emerald-soft: rgba(16, 185, 129, 0.12);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(ellipse 80% 45% at 50% 0%, rgba(99, 102, 241, 0.14), transparent 70%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; }
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+    header {
+      border-bottom: 1px solid var(--border);
+      background: rgba(9, 9, 11, 0.85);
+      backdrop-filter: blur(12px);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 60px;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 15px;
+      text-decoration: none;
+    }
+    .brand-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      box-shadow: 0 0 18px rgba(99, 102, 241, 0.45);
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .nav-links a { text-decoration: none; transition: color 0.15s; }
+    .nav-links a:hover { color: var(--text); }
+
+    .hero {
+      padding: 64px 0 44px;
+      text-align: center;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--emerald-soft);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      color: #6ee7b7;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 18px;
+    }
+    .pill-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--emerald);
+    }
+    h1 {
+      font-size: clamp(28px, 4.6vw, 44px);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+      margin-bottom: 14px;
+    }
+    .hero-sub {
+      max-width: 640px;
+      margin: 0 auto 28px;
+      color: var(--muted);
+      font-size: 15.5px;
+    }
+    .cta-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 20px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.16s ease;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 6px 24px rgba(99, 102, 241, 0.35);
+    }
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      transform: translateY(-1px);
+    }
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text-secondary);
+      border-color: var(--border-strong);
+    }
+    .btn-secondary:hover {
+      background: var(--surface-2);
+      color: var(--text);
+    }
+    .hero-meta {
+      margin-top: 14px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    section {
+      padding: 36px 0;
+    }
+    .section-title {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 6px;
+    }
+    .section-desc {
+      color: var(--muted);
+      font-size: 13.5px;
+      margin-bottom: 20px;
+    }
+
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+    }
+    .step-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .step-num {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      background: var(--accent-soft);
+      border: 1px solid rgba(99, 102, 241, 0.32);
+      color: #a5b4fc;
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .step-card h3 {
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .step-card p {
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .copy-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 6px 9px;
+      margin-top: 4px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11.5px;
+      color: #c7d2fe;
+    }
+    .copy-btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .copy-btn:hover { background: var(--accent); border-color: var(--accent); }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+    }
+    .feature-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .feature-card h3 {
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 5px;
+    }
+    .feature-card p {
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .setup-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      display: grid;
+      gap: 10px;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+    .setup-box ol {
+      padding-left: 18px;
+      display: grid;
+      gap: 6px;
+    }
+    .setup-box a { color: #a5b4fc; }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 24px 0 36px;
+      margin-top: 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    footer a { text-decoration: none; }
+    footer a:hover { color: var(--text); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <a href="#" class="brand">
+        <span class="brand-icon" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><line x1="12" y1="3" x2="12" y2="12"/>
+          </svg>
+        </span>
+        Radar
+      </a>
+      <nav class="nav-links">
+        <a href="#install">Install Guide</a>
+        <a href="#features">Features</a>
+        <a href="#setup">Gemini Setup</a>
+        <a href="privacy.html">Privacy</a>
+        <a href="https://github.com/uditgaur3/radar" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="pill"><span class="pill-dot"></span> Free &amp; Open Source · Chrome MV3</div>
+      <h1>Turn Your LinkedIn Feed Into<br>Verified Leads &amp; Tailored Outreach</h1>
+      <p class="hero-sub">
+        Radar latches onto the LinkedIn post in your viewport, filters out promoted ads, auto-scans company career pages, finds verified public emails, and drafts personalized notes &amp; emails in a responsive Side Panel.
+      </p>
+      <div class="cta-row">
+        <a href="https://github.com/uditgaur3/radar/releases/latest/download/radar-v1.1.0.zip" class="btn btn-primary">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          Download Extension (.zip)
+        </a>
+        <a href="https://github.com/uditgaur3/radar" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">
+          View Source on GitHub
+        </a>
+      </div>
+      <div class="hero-meta">v1.1.0 · Works on Google Chrome, Brave, Edge &amp; Arc · 100% Local Storage</div>
+    </section>
+
+    <section id="install">
+      <h2 class="section-title">Install in 60 Seconds (4 Simple Steps)</h2>
+      <p class="section-desc">No Chrome Web Store wait required — load the unpacked release directly in Chrome.</p>
+      <div class="steps-grid">
+        <div class="step-card">
+          <span class="step-num">1</span>
+          <h3>Download &amp; Unzip</h3>
+          <p>Click <strong>Download Extension (.zip)</strong> above and extract it. You will see a folder named <code>coldmail-radar</code> containing <code>manifest.json</code>.</p>
+        </div>
+        <div class="step-card">
+          <span class="step-num">2</span>
+          <h3>Open Extensions Page</h3>
+          <p>Paste this URL into your Chrome address bar and press Enter:</p>
+          <div class="copy-box">
+            <span>chrome://extensions</span>
+            <button type="button" class="copy-btn" onclick="copyExtUrl(this)">Copy</button>
+          </div>
+        </div>
+        <div class="step-card">
+          <span class="step-num">3</span>
+          <h3>Enable Developer Mode</h3>
+          <p>Toggle <strong>Developer mode</strong> ON using the switch in the top-right corner of the Extensions page.</p>
+        </div>
+        <div class="step-card">
+          <span class="step-num">4</span>
+          <h3>Load Unpacked</h3>
+          <p>Click <strong>Load unpacked</strong> (top-left) and select the extracted <code>coldmail-radar</code> folder. Pin it and open LinkedIn!</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="features">
+      <h2 class="section-title">What’s Inside</h2>
+      <p class="section-desc">Built for fast, zero-guess LinkedIn prospecting and job hunting.</p>
+      <div class="features-grid">
+        <div class="feature-card">
+          <h3>Viewport Radar &amp; Ad Filter</h3>
+          <p>Automatically highlights one organic post at a time, extracts exact post age (e.g. <code>16h</code>, <code>24m</code>), and skips Promoted ads and feed noise.</p>
+        </div>
+        <div class="feature-card">
+          <h3>Auto Career &amp; Email Scanner</h3>
+          <p>Probes company <code>/careers</code> &amp; ATS links, checks DNS MX records, and discovers verified public emails without guessing.</p>
+        </div>
+        <div class="feature-card">
+          <h3>Multi-Key Gemini + Quota Hub</h3>
+          <p>Rotate across multiple free Gemini API keys with live RPM/RPD telemetry, or use the built-in Smart Radar fallback offline.</p>
+        </div>
+        <div class="feature-card">
+          <h3>Leads CRM &amp; Hourly Digest <span style="font-size:10px;opacity:.75;">(Under Dev)</span></h3>
+          <p>Tracks post dates, repeat company appearances, and is adding an automated hourly reminder digest for unapplied jobs.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="setup">
+      <h2 class="section-title">Quick Setup After Installing</h2>
+      <p class="section-desc">Optional: connect your free Google Gemini API key for AI fit scoring and tailored outreach.</p>
+      <div class="setup-box">
+        <ol>
+          <li>Open <a href="https://www.linkedin.com/feed/" target="_blank" rel="noopener noreferrer">linkedin.com/feed</a> and click the <strong>Radar</strong> icon in your toolbar to open the Side Panel.</li>
+          <li>Click the <strong>Settings</strong> (gear) icon in the top-right of the Side Panel.</li>
+          <li>Get a free API key from <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a>, paste one or more keys under <strong>Gemini API &amp; Model</strong>, and click <strong>Check Keys &amp; Quota</strong>.</li>
+          <li>Fill in <strong>About You</strong> (or click <strong>Sync LinkedIn</strong> on your profile tab) and hit <strong>Save Configuration</strong>.</li>
+        </ol>
+      </div>
+    </section>
+  </main>
+
+  <footer class="container">
+    <span>Radar · MIT / Open Source</span>
+    <div style="display:flex; gap:16px;">
+      <a href="privacy.html">Privacy Policy</a>
+      <a href="https://forms.gle/ANCQ74TaPzK2geGa7" target="_blank" rel="noopener noreferrer">Feedback / Contact</a>
+      <a href="https://github.com/uditgaur3/radar/releases" target="_blank" rel="noopener noreferrer">Releases</a>
+      <a href="https://github.com/uditgaur3/radar/issues" target="_blank" rel="noopener noreferrer">Report an Issue</a>
+    </div>
+  </footer>
+
+  <script>
+    function copyExtUrl(btn) {
+      navigator.clipboard.writeText('chrome://extensions').then(() => {
+        btn.textContent = 'Copied!';
+        setTimeout(() => { btn.textContent = 'Copy'; }, 1600);
+      });
+    }
+  </script>
+</body>
+</html>

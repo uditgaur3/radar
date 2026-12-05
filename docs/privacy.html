@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Radar — Privacy Policy</title>
+  <style>
+    :root { color-scheme: dark; }
+    body {
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #09090b;
+      color: #e4e4e7;
+      max-width: 740px;
+      margin: 48px auto;
+      padding: 0 20px;
+      line-height: 1.65;
+    }
+    h1 { font-size: 24px; margin-bottom: 8px; }
+    h2 { font-size: 16px; margin: 24px 0 8px; color: #f4f4f5; }
+    p, li { font-size: 14px; color: #a1a1aa; }
+    ul { padding-left: 20px; }
+    a { color: #a5b4fc; }
+  </style>
+</head>
+<body>
+  <h1>Radar — Privacy Policy</h1>
+  <p>Last updated: December 5, 2026</p>
+
+  <h2>1. Local-First Data Storage</h2>
+  <p>Radar stores your settings, Gemini API keys, uploaded resumes, profile context, company career cache, and saved LinkedIn leads locally in your browser via <code>chrome.storage.local</code> and <code>chrome.storage.session</code>. We do not operate a central backend server or collect your personal data.</p>
+
+  <h2>2. External Requests</h2>
+  <ul>
+    <li><strong>Google Gemini API</strong>: When you trigger AI analysis or the hourly digest with your own API key, post text and your configured profile context are sent directly from your browser to <code>generativelanguage.googleapis.com</code>.</li>
+    <li><strong>DNS &amp; Public Company Pages</strong>: To verify email domains and discover public career pages, the extension queries <code>dns.google</code> and public company URLs (e.g. <code>/careers</code>, <code>/contact</code>).</li>
+    <li><strong>Optional Digest Webhook</strong>: Only if you explicitly configure a webhook URL in Settings will digest summaries be POSTed to that endpoint.</li>
+  </ul>
+
+  <h2>3. Data Control</h2>
+  <p>You can export your full local database as JSON/CSV or clear all saved leads and settings at any time inside the extension.</p>
+  <p style="margin-top:24px;"><a href="index.html">← Back to Radar</a></p>
+</body>
+</html>

@@ -1,0 +1,76 @@
+/**
+ * Styling for active post highlight and floating radar HUD
+ */
+
+.coldmail-active-focus,
+.coldmail-post-focused {
+  outline: 1.5px solid rgba(99, 102, 241, 0.75) !important;
+  outline-offset: 2px !important;
+  border-radius: 10px !important;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12), 0 6px 20px rgba(9, 9, 11, 0.32) !important;
+  transition: outline 0.18s ease, box-shadow 0.18s ease !important;
+  position: relative !important;
+}
+
+.coldmail-active-focus > button.coldmail-post-badge,
+.coldmail-post-focused > button.coldmail-post-badge,
+button.coldmail-post-badge.coldmail-post-badge {
+  position: absolute !important;
+  bottom: 10px !important;
+  right: 12px !important;
+  top: auto !important;
+  left: auto !important;
+  z-index: 1000 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 26px !important;
+  height: 26px !important;
+  min-width: 26px !important;
+  min-height: 26px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: #101115;
+  color: #f4f4f5;
+  border-radius: 50% !important;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(9, 9, 11, 0.52), 0 0 0 1px rgba(99, 102, 241, 0.36);
+  pointer-events: auto;
+  user-select: none;
+  opacity: 0.94;
+  transition: transform 0.15s ease, opacity 0.15s ease, box-shadow 0.15s ease;
+  animation: coldmailFadeIn 0.2s ease-out;
+}
+
+button.coldmail-post-badge:hover {
+  transform: scale(1.08);
+  opacity: 1;
+  box-shadow: 0 6px 16px rgba(9, 9, 11, 0.65), 0 0 0 1px rgba(99, 102, 241, 0.65);
+}
+
+.coldmail-badge-dot {
+  position: absolute;
+  top: -1px;
+  right: -1px;
+  width: 8px;
+  height: 8px;
+  background-color: #10b981;
+  border: 1.5px solid #101115;
+  border-radius: 50%;
+  display: inline-block;
+  pointer-events: none;
+  animation: coldmailPulse 1.8s infinite;
+}
+
+@keyframes coldmailPulse {
+  0% { transform: scale(0.95); opacity: 0.85; }
+  50% { transform: scale(1.22); opacity: 1; }
+  100% { transform: scale(0.95); opacity: 0.85; }
+}
+
+@keyframes coldmailFadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
