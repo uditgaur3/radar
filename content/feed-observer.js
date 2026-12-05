@@ -23,6 +23,7 @@
 
   let currentActiveElement = null;
   let currentActivePostId = null;
+  let lastObservedUrl = typeof location !== 'undefined' ? location.href : '';
   let scrollDebounceTimeout = null;
   let pollInterval = null;
   let mutationObserver = null;
@@ -114,9 +115,12 @@
         try {
           detectActivePost(true);
           const utils = window.ColdMailUtils;
-          const post = utils && currentActiveElement
-            ? utils.extractLinkedInPostData(currentActiveElement)
-            : null;
+          let post = null;
+          if (utils && typeof location !== 'undefined' && /\/jobs\//i.test(location.pathname) && utils.extractLinkedInJobPageData) {
+            post = utils.extractLinkedInJobPageData(document, location.href);
+          } else if (utils && currentActiveElement) {
+            post = utils.extractLinkedInPostData(currentActiveElement);
+          }
           sendResponse({ success: true, post });
         } catch (err) {
           sendResponse({ success: false, error: err.message });
@@ -199,6 +203,25 @@
     }
     const utils = window.ColdMailUtils;
     if (!utils || !utils.findActiveLinkedInPost) return;
+
+    const currentHref = typeof location !== 'undefined' ? location.href : '';
+    if (currentHref && currentHref !== lastObservedUrl) {
+      lastObservedUrl = currentHref;
+      currentActiveElement = null;
+      currentActivePostId = null;
+      force = true;
+    }
+
+    if (typeof location !== 'undefined' && /\/jobs\//i.test(location.pathname) && utils.extractLinkedInJobPageData) {
+      clearAllHighlights();
+      const jobPost = utils.extractLinkedInJobPageData(document, location.href);
+      if (jobPost && (jobPost.id !== currentActivePostId || force)) {
+        currentActiveElement = null;
+        currentActivePostId = jobPost.id;
+        chrome.runtime.sendMessage({ type: 'POST_FOCUSED', post: jobPost }).catch(() => {});
+      }
+      return;
+    }
 
     const bestPost = utils.findActiveLinkedInPost(document);
     if (!bestPost) {

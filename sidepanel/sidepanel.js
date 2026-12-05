@@ -96,14 +96,27 @@
       }
     });
 
-    chrome.tabs?.onActivated?.addListener((info) => {
-      if (boundTabId == null || info?.tabId === boundTabId) queryActiveTabForPost();
+    chrome.tabs?.onActivated?.addListener(async (info) => {
+      if (!info?.tabId) return;
+      if (boundTabId == null || info.tabId === boundTabId) {
+        queryActiveTabForPost();
+        return;
+      }
+      try {
+        const tab = await chrome.tabs.get(info.tabId);
+        if (tab && isLinkedInUrl(tab.url)) {
+          boundTabId = info.tabId;
+          queryActiveTabForPost();
+        }
+      } catch (e) {}
     });
 
     chrome.tabs?.onUpdated?.addListener((tabId, changeInfo) => {
       if (boundTabId == null || tabId !== boundTabId) return;
       if (changeInfo.url && !isLinkedInUrl(changeInfo.url)) {
         currentPost = null; show($('active-inspection'), false); show($('empty-state'), true); setEmptyStatePrompt(false);
+      } else if (changeInfo.url && isLinkedInUrl(changeInfo.url)) {
+        setTimeout(() => queryActiveTabForPost(), 500);
       } else if (changeInfo.status === 'complete') {
         needsTabRefresh = false; hasAttemptedInjection = false; setEmptyStatePrompt(false); queryActiveTabForPost();
       }

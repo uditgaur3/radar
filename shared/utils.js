@@ -1311,12 +1311,88 @@
     return new TextDecoder('utf-8', { fatal: false }).decode(u8).trim().slice(0, 20000);
   }
 
+  function extractLinkedInJobPageData(doc, pageUrl = '') {
+    if (!doc) return null;
+    const urlStr = String(pageUrl || doc.location?.href || '');
+    if (!/linkedin\.com\/jobs\//i.test(urlStr)) return null;
+
+    const idMatch = urlStr.match(/\/jobs\/view\/(\d+)/i) || urlStr.match(/[?&]currentJobId=(\d+)/i);
+    const jobId = idMatch ? idMatch[1] : String(hashString(urlStr));
+    const cleanJobUrl = idMatch ? `https://www.linkedin.com/jobs/view/${jobId}/` : stripQuery(urlStr);
+
+    const titleEl = doc.querySelector('.job-details-jobs-unified-top-card__job-title h1, .job-details-jobs-unified-top-card__job-title, .jobs-unified-top-card__job-title h1, .jobs-unified-top-card__job-title, main h1, h1');
+    const jobTitle = (titleEl?.textContent || '').replace(/\s+/g, ' ').trim();
+    if (!jobTitle) return null;
+
+    const compLink = doc.querySelector('.job-details-jobs-unified-top-card__company-name a[href*="/company/"], .jobs-unified-top-card__company-name a[href*="/company/"], main a[href*="/company/"]');
+    const compNameEl = compLink || doc.querySelector('.job-details-jobs-unified-top-card__company-name, .jobs-unified-top-card__company-name');
+    const companyName = (compNameEl?.textContent || '').replace(/\s+/g, ' ').trim();
+    const companyUrl = compLink ? stripQuery(compLink.href) : '';
+    const companySlug = companyUrl ? parseLinkedInUrl(companyUrl).companySlug : '';
+
+    const metaEl = doc.querySelector('.job-details-jobs-unified-top-card__primary-description-container, .jobs-unified-top-card__primary-description, .job-details-jobs-unified-top-card__tertiary-description-container');
+    const metaText = (metaEl?.textContent || '').replace(/\s+/g, ' ').trim();
+    const ageNorm = normalizeRelativeAgeText(metaText);
+    const postedAt = extractPostedAtFromPost('', ageNorm);
+    const location = metaText.split(/[·•|]/).map(s => s.trim()).find(s => s && !/\b(?:ago|applicant|reposted|promoted)\b/i.test(s)) || '';
+
+    const hirerLink = doc.querySelector('.hirer-card__hirer-information a[href*="/in/"], [class*="hirer-card"] a[href*="/in/"]');
+    const hirerName = hirerLink ? cleanAuthorNameString(hirerLink.textContent || '') : '';
+    const hirerUrl = hirerLink ? stripQuery(hirerLink.href) : '';
+
+    const descEl = doc.querySelector('#job-details, .jobs-description__content, .jobs-box__html-content, .jobs-description-content__text');
+    const rawDesc = descEl ? extractFormattedText(descEl) : '';
+    const postText = rawDesc ? `${jobTitle}${companyName ? ` at ${companyName}` : ''}\n\n${rawDesc}`.slice(0, 5000) : jobTitle;
+
+    const emailsInPost = extractEmailsFromText(postText);
+    let explicitDomain = '';
+    if (emailsInPost.length) {
+      const c = emailsInPost[0].split('@')[1];
+      if (inferCompanyFromDomain(c)) explicitDomain = c;
+    }
+    const resolvedDomain = explicitDomain || inferCompanyDomain(companyName);
+    const isCompanyPage = !hirerName;
+    const authorName = hirerName || companyName || 'Hiring Team';
+
+    return {
+      id: `job_${jobId}`,
+      postUrl: cleanJobUrl,
+      postedAt,
+      extractedAt: new Date().toISOString(),
+      isPromotedAd: false,
+      isJobPage: true,
+      postText,
+      applyLinks: [cleanJobUrl],
+      author: {
+        name: authorName,
+        headline: isCompanyPage ? `${companyName} · Job Posting` : `Hiring Team at ${companyName || 'Company'}`,
+        profileUrl: hirerUrl || companyUrl,
+        avatarUrl: '',
+        subDescription: ageNorm || metaText.slice(0, 60),
+        companySlug,
+        isCompanyPage,
+        parsedTitle: isCompanyPage ? jobTitle : 'Hiring Team',
+        parsedCompany: companyName,
+        resolvedDomain,
+        connectionDegree: '',
+        collaborators: [],
+        tenureCue: location
+      },
+      jobCard: { title: jobTitle, company: companyName, location, url: cleanJobUrl },
+      repostInfo: { isRepost: false, isQuoteRepost: false },
+      engagementInfo: { hasEngagement: false },
+      media: { hasImage: false, hasVideo: false, hasDocument: false },
+      emails: { foundInPost: emailsInPost, verified: emailsInPost, status: emailsInPost.length ? 'found' : 'searching', permutations: [] },
+      links: buildIntelligenceLinks(authorName, companyName, companySlug, explicitDomain)
+    };
+  }
+
   const utilsExport = {
     KNOWN_COMPANY_DOMAINS, parseLinkedInUrl, parseHeadline, inferCompanyDomain, inferCompanyFromDomain,
     isLikelyCompany, classifyFeedCard, isPromotedAdPost, stripSocialEngagementNoise, extractEmailsFromText,
     generateEmailPermutations, buildIntelligenceLinks, cleanAuthorNameString, isValidPersonName, cleanRoleName,
     isValidRoleName, extractActorFromContainer, parseEngagementHeader, findPostActorElement,
-    findActiveLinkedInPost, extractLinkedInPostData, extractPostedAtFromPost, extractPostAgeFallback, extractPostUrn, normalizeRelativeAgeText, extractPostMediaAndDocs, extractLinkedInProfileData,
+    findActiveLinkedInPost, extractLinkedInPostData, extractLinkedInJobPageData, extractPostedAtFromPost, extractPostAgeFallback, extractPostUrn, normalizeRelativeAgeText, extractPostMediaAndDocs, extractLinkedInProfileData,
     extractTextFromPdfBytes, extractTextFromDocxBytes, extractTextFromDocBytes, extractResumeTextFromFileBytes
   };
 
