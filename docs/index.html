@@ -332,7 +332,7 @@
           View Source on GitHub
         </a>
       </div>
-      <div class="hero-meta">v1.1.0 · Works on Google Chrome, Brave, Edge &amp; Arc · 100% Local Storage</div>
+      <div id="hero-meta" class="hero-meta">v1.1.0 · Works on Google Chrome, Brave, Edge &amp; Arc · 100% Local Storage</div>
     </section>
 
     <section id="install">
@@ -414,7 +414,66 @@
   </footer>
 
   <script>
+    // Explicit GA4 Measurement ID (e.g. 'G-XXXXXXXXXX' from analytics.google.com) to track Country, Device, Views, Scrolls, Downloads & Frequency
+    const GA_MEASUREMENT_ID = '';
+
+    if (GA_MEASUREMENT_ID) {
+      const s = document.createElement('script');
+      s.async = true;
+      s.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(GA_MEASUREMENT_ID)}`;
+      document.head.appendChild(s);
+      window.dataLayer = window.dataLayer || [];
+      window.gtag = function () { dataLayer.push(arguments); };
+      gtag('js', new Date());
+      gtag('config', GA_MEASUREMENT_ID, { anonymize_ip: true });
+    }
+
+    function trackEvent(name, params = {}) {
+      if (typeof window.gtag === 'function') {
+        window.gtag('event', name, params);
+      }
+    }
+
+    // Track Scroll Depth (25%, 50%, 75%, 100%)
+    const firedScrolls = new Set();
+    window.addEventListener('scroll', () => {
+      const docH = document.documentElement.scrollHeight - window.innerHeight;
+      if (docH <= 0) return;
+      const pct = Math.round((window.scrollY / docH) * 100);
+      [25, 50, 75, 100].forEach((mark) => {
+        if (pct >= mark && !firedScrolls.has(mark)) {
+          firedScrolls.add(mark);
+          trackEvent('scroll_depth', { percent_scrolled: mark });
+        }
+      });
+    }, { passive: true });
+
+    // Track Extension Download & Outbound Link Clicks
+    document.querySelectorAll('a').forEach((a) => {
+      a.addEventListener('click', () => {
+        const href = a.getAttribute('href') || '';
+        if (href.includes('releases/latest/download')) {
+          trackEvent('extension_download', { version: 'v1.1.0', file_name: 'radar-v1.1.0.zip' });
+        } else if (href.startsWith('http')) {
+          trackEvent('outbound_click', { link_url: href, link_text: (a.textContent || '').trim().slice(0, 60) });
+        }
+      });
+    });
+
+    // Fetch live GitHub Release download count
+    fetch('https://api.github.com/repos/uditgaur3/radar/releases/latest')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((rel) => {
+        const count = rel?.assets?.[0]?.download_count;
+        const meta = document.getElementById('hero-meta');
+        if (meta && typeof count === 'number' && count > 0) {
+          meta.textContent = `v1.1.0 · ${count} download${count === 1 ? '' : 's'} · Works on Chrome, Brave, Edge & Arc`;
+        }
+      })
+      .catch(() => {});
+
     function copyExtUrl(btn) {
+      trackEvent('copy_chrome_extensions', { step: 2 });
       navigator.clipboard.writeText('chrome://extensions').then(() => {
         btn.textContent = 'Copied!';
         setTimeout(() => { btn.textContent = 'Copy'; }, 1600);

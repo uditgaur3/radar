@@ -15,6 +15,27 @@ const createQueue = () => {
 };
 const enqueueSessionMutation = createQueue();
 const enqueueLeadsMutation = createQueue();
+const enqueueStatsMutation = createQueue();
+
+async function recordRadarStat(field, amount = 1) {
+  if (!chrome.storage?.local) return;
+  await enqueueStatsMutation(async () => {
+    try {
+      const stored = await chrome.storage.local.get(['radarStats']);
+      const stats = (stored?.radarStats && typeof stored.radarStats === 'object') ? { ...stored.radarStats } : {};
+      const today = new Date().toISOString().slice(0, 10);
+      const days = Array.isArray(stats.sessionDays) ? [...stats.sessionDays] : [];
+      if (!days.includes(today)) days.push(today);
+      stats.sessionDays = days.slice(-90);
+      stats.activeDaysCount = stats.sessionDays.length;
+      stats[field] = (Number(stats[field]) || 0) + amount;
+      stats.lastActiveAt = new Date().toISOString();
+      stats.language = typeof navigator !== 'undefined' ? (navigator.language || '') : '';
+      try { stats.timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+      await chrome.storage.local.set({ radarStats: stats });
+    } catch (e) {}
+  });
+}
 
 const MAX_ANALYSIS_CACHE = 50;
 const MAX_PERSISTED_AI_POSTS = 200;
@@ -137,6 +158,7 @@ if (typeof chrome !== 'undefined' && chrome.runtime) {
           const tabId = sender.tab?.id ?? message.tabId;
           if (tabId == null) return { success: false, error: 'Missing tabId for POST_FOCUSED' };
           await setActivePostForTab(tabId, message.post);
+          recordRadarStat(message.post?.isJobPage ? 'jobsViewed' : 'postsViewed', 1).catch(() => {});
           chrome.runtime.sendMessage({ type: 'POST_FOCUSED', post: message.post, tabId }).catch(() => {});
           return { success: true, tabId };
         }
@@ -148,7 +170,10 @@ if (typeof chrome !== 'undefined' && chrome.runtime) {
         case 'FIND_VERIFIED_EMAIL': {
           try {
             const result = await findVerifiedEmailBehindScenes(message.post);
-            if (result.emails?.length && message.post?.id) await updateLeadEmailsInStorage(message.post.id, result.emails);
+            if (result.emails?.length && message.post?.id) {
+              await updateLeadEmailsInStorage(message.post.id, result.emails);
+              recordRadarStat('emailsFound', result.emails.length).catch(() => {});
+            }
             return { success: true, ...result };
           } catch (err) { return { success: true, status: 'none', emails: [], mxValid: false, error: err.message }; }
         }
