@@ -6,11 +6,12 @@
 (function () {
   'use strict';
 
-  // Prevent duplicate listener registration on multiple script injections
-  if (window.__coldmailObserverInjected) {
+  // Prevent duplicate listener registration on multiple script injections (allow re-init if previous was terminated on extension reload)
+  if (window.__coldmailObserverInjected && !window.__coldmailObserverTerminated) {
     return;
   }
   window.__coldmailObserverInjected = true;
+  window.__coldmailObserverTerminated = false;
 
   const POST_CARD_SELECTOR =
     'div[componentkey*="update-card-focus"], ' +
@@ -43,6 +44,7 @@
   function terminateObserver() {
     if (isTerminated) return;
     isTerminated = true;
+    window.__coldmailObserverTerminated = true;
     if (pollInterval) {
       clearInterval(pollInterval);
       pollInterval = null;
@@ -215,7 +217,12 @@
     if (typeof location !== 'undefined' && /\/jobs\//i.test(location.pathname) && utils.extractLinkedInJobPageData) {
       clearAllHighlights();
       const jobPost = utils.extractLinkedInJobPageData(document, location.href);
-      if (jobPost && (jobPost.id !== currentActivePostId || force)) {
+      if (!jobPost) {
+        // Job DOM may still be hydrating after SPA navigation; retry on next poll
+        lastObservedUrl = '';
+        return;
+      }
+      if (jobPost.id !== currentActivePostId || force) {
         currentActiveElement = null;
         currentActivePostId = jobPost.id;
         chrome.runtime.sendMessage({ type: 'POST_FOCUSED', post: jobPost }).catch(() => {});

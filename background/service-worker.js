@@ -46,7 +46,7 @@ async function ensureScriptsInjected(tabId) {
   injectingTabs.add(tabId);
   try {
     const probe = await chrome.scripting.executeScript({
-      target: { tabId }, func: () => Boolean(window.__coldmailObserverInjected && window.ColdMailUtils)
+      target: { tabId }, func: () => Boolean(window.__coldmailObserverInjected && !window.__coldmailObserverTerminated && window.ColdMailUtils)
     }).catch(() => null);
     if (probe?.[0]?.result) return;
     await chrome.scripting.insertCSS({ target: { tabId }, files: ['content/feed-observer.css'] }).catch(() => {});
@@ -1146,6 +1146,11 @@ async function scanCompanyJobsBehindScenes(post) {
 if (typeof chrome !== 'undefined' && chrome.runtime?.onInstalled) {
   chrome.runtime.onInstalled.addListener(() => {
     autoSyncMyProfileOnLaunch().catch(() => {});
+    if (chrome.tabs?.query) {
+      chrome.tabs.query({ url: '*://*.linkedin.com/*' }).then((tabs) => {
+        (tabs || []).forEach((t) => { if (t?.id != null) ensureScriptsInjected(t.id); });
+      }).catch(() => {});
+    }
   });
 }
 if (typeof module !== 'undefined' && module.exports) {

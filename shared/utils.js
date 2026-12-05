@@ -1320,28 +1320,43 @@
     const jobId = idMatch ? idMatch[1] : String(hashString(urlStr));
     const cleanJobUrl = idMatch ? `https://www.linkedin.com/jobs/view/${jobId}/` : stripQuery(urlStr);
 
-    const titleEl = doc.querySelector('.job-details-jobs-unified-top-card__job-title h1, .job-details-jobs-unified-top-card__job-title, .jobs-unified-top-card__job-title h1, .jobs-unified-top-card__job-title, main h1, h1');
-    const jobTitle = (titleEl?.textContent || '').replace(/\s+/g, ' ').trim();
+    const titleEl = doc.querySelector('.job-details-jobs-unified-top-card__job-title h1, .job-details-jobs-unified-top-card__job-title, .jobs-unified-top-card__job-title h1, .jobs-unified-top-card__job-title, main h1');
+    let jobTitle = (titleEl?.textContent || '').replace(/\s+/g, ' ').trim();
+    const docTitleParts = String(doc.title || '').replace(/^\(\d+\)\s*/, '').split('|').map(s => s.trim()).filter(Boolean);
+    if (!jobTitle && docTitleParts.length >= 2 && !/^linkedin$/i.test(docTitleParts[0])) {
+      jobTitle = docTitleParts[0];
+    }
     if (!jobTitle) return null;
 
-    const compLink = doc.querySelector('.job-details-jobs-unified-top-card__company-name a[href*="/company/"], .jobs-unified-top-card__company-name a[href*="/company/"], main a[href*="/company/"]');
+    const compLink = Array.from(doc.querySelectorAll('.job-details-jobs-unified-top-card__company-name a[href*="/company/"], .jobs-unified-top-card__company-name a[href*="/company/"], main a[href*="/company/"]'))
+      .find(a => (a.textContent || '').replace(/\s+/g, ' ').trim().length > 0);
     const compNameEl = compLink || doc.querySelector('.job-details-jobs-unified-top-card__company-name, .jobs-unified-top-card__company-name');
-    const companyName = (compNameEl?.textContent || '').replace(/\s+/g, ' ').trim();
+    let companyName = (compNameEl?.textContent || '').replace(/\s+/g, ' ').trim();
+    if (!companyName && docTitleParts.length >= 3) {
+      companyName = docTitleParts[1];
+    }
     const companyUrl = compLink ? stripQuery(compLink.href) : '';
     const companySlug = companyUrl ? parseLinkedInUrl(companyUrl).companySlug : '';
 
     const metaEl = doc.querySelector('.job-details-jobs-unified-top-card__primary-description-container, .jobs-unified-top-card__primary-description, .job-details-jobs-unified-top-card__tertiary-description-container');
-    const metaText = (metaEl?.textContent || '').replace(/\s+/g, ' ').trim();
-    const ageNorm = normalizeRelativeAgeText(metaText);
+    const mainHeadText = (doc.querySelector('main')?.textContent || doc.body?.textContent || '').replace(/\s+/g, ' ').slice(0, 1500);
+    const metaText = ((metaEl?.textContent || '').replace(/\s+/g, ' ').trim()) || mainHeadText;
+    const agoSnippet = metaText.match(/\b(\d+\s*(?:minutes?|mins?|hours?|hrs?|days?|weeks?|wks?|months?|mos?|years?|yrs?)\s+ago)\b/i)?.[1] || metaText;
+    const ageNorm = normalizeRelativeAgeText(agoSnippet);
     const postedAt = extractPostedAtFromPost('', ageNorm);
-    const location = metaText.split(/[·•|]/).map(s => s.trim()).find(s => s && !/\b(?:ago|applicant|reposted|promoted)\b/i.test(s)) || '';
+    const location = (metaEl ? metaText : '').split(/[·•|]/).map(s => s.trim()).find(s => s && !/\b(?:ago|applicant|reposted|promoted)\b/i.test(s)) || '';
 
     const hirerLink = doc.querySelector('.hirer-card__hirer-information a[href*="/in/"], [class*="hirer-card"] a[href*="/in/"]');
     const hirerName = hirerLink ? cleanAuthorNameString(hirerLink.textContent || '') : '';
     const hirerUrl = hirerLink ? stripQuery(hirerLink.href) : '';
 
-    const descEl = doc.querySelector('#job-details, .jobs-description__content, .jobs-box__html-content, .jobs-description-content__text');
-    const rawDesc = descEl ? extractFormattedText(descEl) : '';
+    let descEl = doc.querySelector('#job-details, .jobs-description__content, .jobs-box__html-content, .jobs-description-content__text');
+    if (!descEl) {
+      const aboutHeading = Array.from(doc.querySelectorAll('main h2, main h3, main p, main span'))
+        .find(el => /^\s*About the job\s*$/i.test(el.textContent || ''));
+      if (aboutHeading) descEl = aboutHeading.closest('section, div[class], div') || aboutHeading.parentElement;
+    }
+    const rawDesc = descEl ? extractFormattedText(descEl).replace(/^About the job\s*/i, '') : '';
     const postText = rawDesc ? `${jobTitle}${companyName ? ` at ${companyName}` : ''}\n\n${rawDesc}`.slice(0, 5000) : jobTitle;
 
     const emailsInPost = extractEmailsFromText(postText);
